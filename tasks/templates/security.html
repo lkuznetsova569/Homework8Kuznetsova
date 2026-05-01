@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <!-- Кодировка страницы -->
+    <meta charset="UTF-8">
+
+    <!-- Заголовок вкладки браузера -->
+    <title>Панель пользователя системы защиты</title>
+
+    <style>
+        /* Общие стили для всей страницы */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f7fb;
+            color: #222;
+        }
+
+        /* Верхняя шапка страницы */
+        header {
+            background: linear-gradient(135deg, #2e6da4, #1f4e79);
+            color: white;
+            text-align: center;
+            padding: 22px;
+        }
+
+        /* Навигационное меню */
+        nav {
+            background: white;
+            text-align: center;
+            padding: 12px;
+            border-bottom: 1px solid #d8e2ee;
+        }
+
+        /* Ссылки внутри меню */
+        nav a {
+            text-decoration: none;
+            margin: 0 14px;
+            color: #1f4e79;
+            font-weight: bold;
+        }
+
+        /* Основной контейнер страницы */
+        .container {
+            width: 88%;
+            margin: 24px auto;
+        }
+
+        /* Карточки с содержимым */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        /* Заголовки второго уровня */
+        h2 {
+            color: #1f4e79;
+            margin-top: 0;
+        }
+
+        /* Общий стиль полей ввода, списков и кнопок */
+        input, select, button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #b9c7d8;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+
+        /* Размер полей ввода и выпадающих списков */
+        input, select {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* Стиль кнопки отправки */
+        button {
+            background: #2e6da4;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Цвет кнопки при наведении */
+        button:hover {
+            background: #1f4e79;
+        }
+
+        /* Класс для скрытия блока */
+        .hidden {
+            display: none;
+        }
+
+        /* Статус успешной операции */
+        .status-ok {
+            color: green;
+            font-weight: bold;
+        }
+
+        /* Статус запрещённой операции */
+        .status-bad {
+            color: red;
+            font-weight: bold;
+        }
+
+        /* Статус аномалии */
+        .status-warn {
+            color: darkorange;
+            font-weight: bold;
+        }
+
+        /* Оформление таблиц */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        /* Рамки таблицы */
+        table, th, td {
+            border: 1px solid #d4dde8;
+        }
+
+        /* Отступы внутри ячеек */
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+
+        /* Цвет шапки таблицы */
+        th {
+            background: #eef4fa;
+        }
+
+        /* Подсказочный текст под формой */
+        .hint {
+            color: #555;
+            font-size: 14px;
+        }
+
+        /* Блок для сообщений системы */
+        .message {
+            background: #eef7ff;
+            border-left: 4px solid #2e6da4;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка пользовательской панели -->
+    <header>
+        <h1>Контейнер защиты виртуальной среды</h1>
+        <p>Панель пользователя микросервиса</p>
+    </header>
+
+    <!-- Верхнее меню переходов -->
+    <nav>
+        <a href="/admin_panel/">Панель администратора системы</a>
+        <a href="/admin/">Django Admin</a>
+    </nav>
+
+    <!-- Основная область страницы -->
+    <div class="container">
+
+        <!-- Сообщение от системы после выполнения действия -->
+        {% if message %}
+        <div class="message">
+            <strong>{{ message }}</strong>
+        </div>
+        {% endif %}
+
+        <!-- Карточка с формой выполнения операции -->
+        <div class="card">
+            <h2>Выполнение операции</h2>
+            <p class="hint">
+                Требование сопровождения : операции контейнера должны выполняться через защищённый протокол HTTPS.
+                При обращении по незащищённому HTTP контейнер блокирует операцию и регистрирует событие в журнале.
+            </p>
+
+            <!-- Форма отправки данных пользователя -->
+            <form method="post" id="security-form">
+                {% csrf_token %}
+
+                <!-- Поле ввода имени пользователя -->
+                <label for="username"><strong>Имя пользователя</strong></label><br>
+                <input type="text" name="username" id="username" placeholder="Введите имя пользователя"><br>
+
+                <!-- Выбор роли пользователя -->
+                <label for="role"><strong>Роль</strong></label><br>
+                <select name="role" id="role">
+                    <option value="guest" selected>Гость</option>
+                    <option value="operator">Оператор</option>
+                    <option value="admin">Администратор</option>
+                </select><br>
+
+                <!-- Выбор операции -->
+                <label for="operation"><strong>Операция</strong></label><br>
+                <select name="operation" id="operation">
+                    {% for code, label in operations.items %}
+                        <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select><br>
+
+                <!-- Блок с паролем роли, который показывается не всегда -->
+                <div id="password-block" class="hidden">
+                    <label for="role_password"><strong>Пароль роли</strong></label><br>
+                    <input type="password" name="role_password" id="role_password" placeholder="Введите пароль"><br>
+                </div>
+
+                <!-- Кнопка выполнения операции -->
+                <button type="submit" id="submit-btn">Выполнить операцию</button>
+            </form>
+
+            <!-- Подсказка пользователю по ролям -->
+            <p class="hint">
+                По умолчанию выбрана роль <strong>гость</strong>.
+                Для роли <strong>оператор</strong> и <strong>администратор</strong> пароль обязателен.
+            </p>
+        </div>
+
+        <!-- Карточка с правилами доступа по ролям -->
+        <div class="card">
+            <h2>Правила доступа</h2>
+            <table>
+                <tr>
+                    <th>Роль</th>
+                    <th>Разрешённые действия</th>
+                </tr>
+                <tr>
+                    <td>Гость</td>
+                    <td>Просмотр виртуальной машины</td>
+                </tr>
+                <tr>
+                    <td>Оператор</td>
+                    <td>Просмотр, запуск, остановка, перезапуск виртуальной машины</td>
+                </tr>
+                <tr>
+                    <td>Администратор</td>
+                    <td>Все действия, включая изменение прав и просмотр журналов</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Карточка с последними событиями системы -->
+        <div class="card">
+            <h2>Последние события системы</h2>
+
+            <!-- Если события есть, выводим таблицу -->
+            {% if events %}
+                <table>
+                    <tr>
+                        <th>Время</th>
+                        <th>Пользователь</th>
+                        <th>Роль</th>
+                        <th>Операция</th>
+                        <th>Статус</th>
+                        <th>Аномалия</th>
+                        <th>Решение администратора</th>
+                    </tr>
+
+                    <!-- Перебор всех событий из Django -->
+                    {% for event in events %}
+                    <tr>
+                        <td>{{ event.time }}</td>
+                        <td>{{ event.username }}</td>
+                        <td>{{ event.role }}</td>
+                        <td>{{ event.operation_label }}</td>
+                        <td>
+                            {% if event.allowed %}
+                                <span class="status-ok">Разрешено</span>
+                            {% else %}
+                                <span class="status-bad">Запрещено</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if event.anomaly %}
+                                <span class="status-warn">Да</span>
+                            {% else %}
+                                Нет
+                            {% endif %}
+                        </td>
+                        <td>{{ event.admin_decision }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% else %}
+                <!-- Если событий нет, выводим пояснение -->
+                <p>Пока событий нет. Выполни первую операцию через форму выше.</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <script>
+        // Получаем элементы формы по id
+        const roleSelect = document.getElementById("role");
+        const passwordBlock = document.getElementById("password-block");
+        const rolePassword = document.getElementById("role_password");
+        const submitBtn = document.getElementById("submit-btn");
+
+        // Функция обновляет состояние формы в зависимости от выбранной роли
+        function updateFormState() {
+            const role = roleSelect.value;
+
+            // Для оператора и администратора обязательно показываем поле пароля
+            if (role === "operator" || role === "admin") {
+                passwordBlock.classList.remove("hidden");
+
+                // Пока пароль пустой, кнопку скрываем
+                if (rolePassword.value.trim() === "") {
+                    submitBtn.style.display = "none";
+                } else {
+                    submitBtn.style.display = "inline-block";
+                }
+            } else {
+                // Для гостя пароль не нужен
+                passwordBlock.classList.add("hidden");
+                submitBtn.style.display = "inline-block";
+                rolePassword.value = "";
+            }
+        }
+
+        // Отслеживаем смену роли
+        roleSelect.addEventListener("change", updateFormState);
+
+        // Отслеживаем ввод пароля
+        rolePassword.addEventListener("input", updateFormState);
+
+        // Вызываем функцию сразу после загрузки страницы
+        updateFormState();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru">
+<head>
+    <!-- Кодировка страницы -->
+    <meta charset="UTF-8">
+
+    <!-- Заголовок вкладки браузера -->
+    <title>Панель администратора системы</title>
+
+    <style>
+        /* Общие стили страницы */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #fff7f7;
+            color: #222;
+        }
+
+        /* Верхняя шапка администраторской панели */
+        header {
+            background: linear-gradient(135deg, #8b0000, #b22222);
+            color: white;
+            text-align: center;
+            padding: 22px;
+        }
+
+        /* Верхнее меню */
+        nav {
+            background: white;
+            text-align: center;
+            padding: 12px;
+            border-bottom: 1px solid #ecd1d1;
+        }
+
+        /* Ссылки меню */
+        nav a {
+            text-decoration: none;
+            margin: 0 14px;
+            color: #8b0000;
+            font-weight: bold;
+        }
+
+        /* Основной контейнер страницы */
+        .container {
+            width: 88%;
+            margin: 24px auto;
+        }
+
+        /* Карточки с контентом */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        /* Заголовки второго уровня */
+        h2 {
+            color: #8b0000;
+            margin-top: 0;
+        }
+
+        /* Общий стиль полей формы */
+        input, select, button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #d8b9b9;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+
+        /* Размер полей ввода и списков */
+        input, select {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* Кнопки формы */
+        button {
+            background: #8b0000;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Эффект наведения на кнопку */
+        button:hover {
+            background: #6f0000;
+        }
+
+        /* Оформление таблиц */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        /* Рамки таблицы */
+        table, th, td {
+            border: 1px solid #ead0d0;
+        }
+
+        /* Отступы внутри ячеек */
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+
+        /* Цвет шапки таблицы */
+        th {
+            background: #fff0f0;
+        }
+
+        /* Стиль для опасного статуса */
+        .danger {
+            color: red;
+            font-weight: bold;
+        }
+
+        /* Стиль для успешного статуса */
+        .ok {
+            color: green;
+            font-weight: bold;
+        }
+
+        /* Оформление графиков */
+        img {
+            width: 100%;
+            max-width: 850px;
+            display: block;
+            margin: 14px auto;
+            border-radius: 10px;
+        }
+
+        /* Блок системных сообщений */
+        .message {
+            background: #fff0f0;
+            border-left: 4px solid #8b0000;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Шапка панели администратора -->
+    <header>
+        <h1>Панель администратора системы защиты</h1>
+        <p>Контроль аномалий и принятие решений</p>
+    </header>
+
+    <!-- Меню переходов -->
+    <nav>
+        <a href="/security/">Панель пользователя</a>
+        <a href="/admin/">Django Admin</a>
+    </nav>
+
+    <!-- Основное содержимое страницы -->
+    <div class="container">
+
+        <!-- Вывод сообщения от системы -->
+        {% if message %}
+        <div class="message">
+            <strong>{{ message }}</strong>
+        </div>
+        {% endif %}
+
+        <!-- Карточка входа администратора системы -->
+        <div class="card">
+            <h2>Вход администратора системы</h2>
+
+            <!-- Если доступ ещё не выдан, показываем форму входа -->
+            {% if not admin_access %}
+                <form method="post">
+                    {% csrf_token %}
+
+                    <!-- Скрытое поле для определения типа формы -->
+                    <input type="hidden" name="form_type" value="login">
+
+                    <!-- Поле ввода пароля администратора -->
+                    <label for="panel_password"><strong>Пароль администратора</strong></label><br>
+                    <input type="password" name="panel_password" id="panel_password" placeholder="Введите пароль"><br>
+
+                    <!-- Кнопка входа -->
+                    <button type="submit">Войти в панель</button>
+                </form>
+            {% else %}
+                <!-- Сообщение при успешном доступе -->
+                <p class="ok">Доступ к панели администратора разрешён.</p>
+            {% endif %}
+        </div>
+
+        <!-- Карточка с аномальными событиями -->
+        <div class="card">
+            <h2>Аномальные события</h2>
+            <p>
+                В данном разделе отображаются повторные запрещённые операции,
+                а также события нарушения требования HTTPS.
+            </p>
+
+            <!-- Таблица показывается только после входа администратора -->
+            {% if admin_access %}
+                {% if suspicious_events %}
+                    <table>
+                        <tr>
+                            <th>Время</th>
+                            <th>Пользователь</th>
+                            <th>Роль</th>
+                            <th>Операция</th>
+                            <th>Решение</th>
+                        </tr>
+
+                        <!-- Перебираем все аномальные события -->
+                        {% for event in suspicious_events %}
+                        <tr>
+                            <td>{{ event.time }}</td>
+                            <td>{{ event.username }}</td>
+                            <td>{{ event.role }}</td>
+                            <td>{{ event.operation_label }}</td>
+                            <td>
+                                <!-- Форма для выбора решения по конкретной аномалии -->
+                                <form method="post">
+                                    {% csrf_token %}
+
+                                    <!-- Тип формы: решение администратора -->
+                                    <input type="hidden" name="form_type" value="decision">
+
+                                    <!-- id события для передачи в backend -->
+                                    <input type="hidden" name="event_id" value="{{ event.id }}">
+
+                                    <!-- Выпадающий список решений -->
+                                    <select name="decision">
+                                        <option value="Разрешить">Разрешить</option>
+                                        <option value="Запретить">Запретить</option>
+                                        <option value="Эскалировать">Эскалировать</option>
+                                    </select>
+
+                                    <!-- Кнопка сохранения решения -->
+                                    <button type="submit">Сохранить</button>
+                                </form>
+
+                                <!-- Отображение текущего решения по событию -->
+                                <div>
+                                    <strong>Текущее решение:</strong> {{ event.admin_decision }}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                {% else %}
+                    <!-- Если аномалий нет -->
+                    <p>Аномальных событий пока нет.</p>
+                {% endif %}
+            {% else %}
+                <!-- Если администратор ещё не вошёл -->
+                <p>Для просмотра и управления аномалиями сначала введите пароль администратора.</p>
+            {% endif %}
+        </div>
+
+        <!-- Карточка с графиками мониторинга -->
+        <div class="card">
+            <h2>Графики мониторинга</h2>
+
+            <!-- График активности пользователей -->
+            <p><strong>Активность пользователей</strong></p>
+            <img src="{% static 'user_activity_bar.png' %}" alt="Активность пользователей">
+
+            <!-- Круговая диаграмма операций -->
+            <p><strong>Распределение операций</strong></p>
+            <img src="{% static 'operation_pie.png' %}" alt="Распределение операций">
+
+            <!-- График аномалий -->
+            <p><strong>Аномалии по пользователям</strong></p>
+            <img src="{% static 'anomaly_timeline.png' %}" alt="Аномалии по пользователям">
+        </div>
+
+    </div>
+
+</body>
+</html>
